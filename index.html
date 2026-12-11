@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Время прописью — вариант 17</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f5f8; color: #172033;
+    font: 17px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 70px auto; padding: 42px;
+    background: white; border: 1px solid #dce2eb; border-radius: 16px; }
+  .meta { font-size: 13px; color: #53627c; letter-spacing: .08em; }
+  h1 { font-size: 38px; margin: 12px 0; line-height: 1.2; }
+  p { color: #53627c; }
+  label { display: block; font-weight: 600; margin-top: 26px; }
+  input { width: 100%; padding: 14px; margin: 8px 0 16px;
+    border: 1px solid #9eabc0; border-radius: 8px; font: 24px monospace; }
+  button { padding: 14px 22px; border: 0; border-radius: 8px;
+    background: #214e99; color: white; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .65; cursor: wait; }
+  #result { margin-top: 24px; padding: 20px; background: #eef4ff;
+    border-radius: 8px; font-size: 22px; min-height: 76px; }
+  #result.error { background: #fff0f0; color: #9d2020; }
+  footer { margin-top: 30px; font-size: 13px; color: #53627c; }
+  @media (max-width: 600px) { main { margin: 18px; padding: 24px; }
+    h1 { font-size: 30px; } }
+</style>
+<main>
+  <div class="meta">ТРПО · ЛАБОРАТОРНАЯ РАБОТА №3 · ВАРИАНТ 17</div>
+  <h1>Время прописью</h1>
+  <p>Введите часы, минуты и секунды через точки.<br>
+    Часы: 00–23. Минуты и секунды: 00–59.</p>
+  <form id="form">
+    <label for="time">Время в формате ЧЧ.ММ.СС</label>
+    <input id="time" name="time" value="12.01.20" autocomplete="off">
+    <button id="submit" type="submit">Преобразовать</button>
+  </form>
+  <div id="result" role="status" aria-live="polite">Здесь появится результат.</div>
+  <footer>Занько Арсений Сергеевич · группа 2520 · ИСИТ · 2 курс</footer>
+</main>
+<script>
+const form = document.querySelector('#form');
+const input = document.querySelector('#time');
+const output = document.querySelector('#result');
+const button = document.querySelector('#submit');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  button.disabled = true;
+  output.className = '';
+  output.textContent = 'Обработка…';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch('/api/v1/time-to-words', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({time: input.value}),
+      signal: controller.signal
+    });
+    const data = await response.json();
+    output.className = response.ok ? '' : 'error';
+    output.textContent = response.ok ? data.result : data.error.message;
+  } catch (error) {
+    output.className = 'error';
+    output.textContent = 'Нет ответа сервера. Проверьте, что сервер запущен.';
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+  }
+});
+</script>
+</html>
