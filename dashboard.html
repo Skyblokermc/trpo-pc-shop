@@ -1,0 +1,21 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Магазин комплектующих</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#18243b;font:16px/1.5 system-ui}main{max-width:1040px;margin:38px auto;padding:30px;background:white;border-radius:16px}h1{margin-top:0}a{color:#245caa}label{display:block;font-weight:600;margin:12px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #bac5d5;border-radius:7px;padding:10px}input,textarea{width:100%}textarea{font-family:monospace;min-height:145px}button{background:#234e94;color:white;cursor:pointer}nav{display:flex;gap:12px;flex-wrap:wrap}.row{display:flex;gap:12px}.row input{flex:1}pre{background:#101d33;color:#d9e7ff;padding:22px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:430px;overflow:auto}.note{color:#58677e}#identity{font-weight:600;color:#245caa}@media(max-width:600px){main{margin:12px;padding:20px}.row{display:block}}</style>
+<main><p class="note">ТРПО, лабораторные работы 3 и 4</p><h1>Магазин компьютерных комплектующих</h1><p>Панель демонстрации запросов: каталог, заказы, накладные и Операторы.</p><nav><a href="/docs">Описание API</a><a href="/openapi.yaml">OpenAPI YAML</a><a href="/time">Время прописью — ЛР3</a></nav>
+<h2>Вход в систему</h2><p class="note">Учебные аккаунты: admin@shop.example, operator@shop.example, buyer@shop.example. Пароль: Study12345!</p>
+<div class="row"><input id="email" aria-label="Email" value="admin@shop.example"><input id="password" aria-label="Пароль" type="password" value="Study12345!"><button id="login">Войти</button></div><p id="identity">Вход не выполнен</p>
+<h2>Отправить запрос</h2><div class="row"><select id="method" aria-label="HTTP метод"><option>GET</option><option>POST</option><option>PATCH</option><option>DELETE</option></select><input id="path" aria-label="Путь API" value="/api/v1/products"></div>
+<label for="user">X-User-Id</label><input id="user" placeholder="После входа заполнится автоматически">
+<label for="body">Тело запроса JSON</label><textarea id="body" placeholder="Для GET и DELETE оставьте пустым"></textarea>
+<nav><button id="send">Отправить</button><button id="catalog">Каталог</button><button id="orders">Заказы</button><button id="invoices">Накладные</button><button id="operators">Операторы</button></nav><p id="status" role="status">Готово к работе</p><pre id="result">Здесь появится ответ сервера.</pre><p class="note">Занько Арсений Сергеевич, 2520, ИСИТ, 2 курс</p></main>
+<script>
+const el=id=>document.getElementById(id);
+async function requestApi(method,path,data,includeUser=true){
+ const headers={};if(includeUser&&el('user').value.trim())headers['X-User-Id']=el('user').value.trim();
+ if(data!==undefined)headers['Content-Type']='application/json';
+ const r=await fetch(path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});const result=await r.json();
+ el('status').textContent='HTTP '+r.status;el('result').textContent=JSON.stringify(result,null,2);return [r,result];
+}
+el('login').onclick=async()=>{try{const [r,v]=await requestApi('POST','/api/v1/auth/login',{email:el('email').value,password:el('password').value},false);if(r.ok){el('user').value=v.data.id;el('identity').textContent=v.data.fullName+' — '+v.data.role;}}catch(e){el('status').textContent='Ошибка соединения: '+e.message;}};
+el('send').onclick=async()=>{try{const path=el('path').value.trim();if(!path.startsWith('/api/v1/'))throw Error('Путь должен начинаться с /api/v1/');const s=el('body').value.trim();await requestApi(el('method').value,path,s?JSON.parse(s):undefined);}catch(e){el('status').textContent='Ошибка: '+e.message;}};
+for(const [id,path] of [['catalog','products'],['orders','orders'],['invoices','invoices'],['operators','operators']])el(id).onclick=()=>{el('method').value='GET';el('path').value='/api/v1/'+path;el('body').value='';el('send').click();};
+</script></html>

@@ -1,0 +1,2789 @@
+openapi: 3.0.3
+info:
+  title: Магазин комплектующих — ЛР3 и ЛР4
+  version: 1.0.0
+  description: 'Учебный контракт X-User-Id: UUID вошедшей учётки; подтверждение email
+    без письма. ЛР3 сохраняет исходный формат ответа.'
+servers:
+- url: /api/v1
+paths:
+  /auth/login:
+    post:
+      summary: Авторизация
+      operationId: operation1
+      description: 'Доступ: Гость. Проверить хэш пароля; включить is_logged_in. Возвращать
+        профиль без хэша.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: &id002
+                        type: string
+                        description: Уникальный идентификатор UUID
+                        format: uuid
+                      email: &id001
+                        type: string
+                        description: Email в нижнем регистре
+                        format: email
+                        maxLength: 320
+                      fullName: &id004
+                        type: string
+                        description: ФИО получателя или пользователя
+                        minLength: 1
+                        maxLength: 200
+                      phone: &id005
+                        type: string
+                        description: 'Телефон: цифры, +, пробелы, скобки и дефис'
+                        minLength: 5
+                        maxLength: 32
+                      role: &id013
+                        type: string
+                        description: Роль
+                        enum:
+                        - USER
+                        - OPERATOR
+                        - ADMIN
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - phone
+                    - role
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 401 INVALID_CREDENTIALS; 403 EMAIL_NOT_CONFIRMED, ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 401 INVALID_CREDENTIALS; 403 EMAIL_NOT_CONFIRMED, ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+                password: &id003
+                  type: string
+                  description: 8–128 символов, минимум буква и цифра
+                  minLength: 8
+                  maxLength: 128
+                  writeOnly: true
+              required:
+              - email
+              - password
+              additionalProperties: false
+      security: []
+  /auth/register:
+    post:
+      summary: Регистрация
+      operationId: operation2
+      description: 'Доступ: Гость. Всегда роль USER, email_confirmed=false. Пароль
+        8–128 символов, минимум буква и цифра.'
+      parameters: []
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      accountId: *id002
+                      email: *id001
+                    required:
+                    - accountId
+                    - email
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 409 EMAIL_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: &id012
+                email: *id001
+                password: *id003
+                fullName: *id004
+                phone: *id005
+              required:
+              - email
+              - password
+              - fullName
+              - phone
+              additionalProperties: false
+      security: []
+  /auth/confirm-email:
+    post:
+      summary: Подтверждение email
+      operationId: operation3
+      description: 'Доступ: Гость. Учебный сценарий: повторная отправка email без
+        кода и письма. Установить email_confirmed=true.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      emailConfirmed:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - emailConfirmed
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ACCOUNT_NOT_FOUND; 409 EMAIL_ALREADY_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 ACCOUNT_NOT_FOUND; 409 EMAIL_ALREADY_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+              required:
+              - email
+              additionalProperties: false
+      security: []
+  /auth/password-reset:
+    post:
+      summary: Восстановление пароля
+      operationId: operation4
+      description: 'Доступ: Гость. Учебный сценарий без кода. Заменить хэш и снять
+        is_logged_in; правила пароля как при регистрации.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      passwordChanged:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - passwordChanged
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 404 ACCOUNT_NOT_FOUND; 403 EMAIL_NOT_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ACCOUNT_NOT_FOUND; 403 EMAIL_NOT_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+                newPassword: *id003
+              required:
+              - email
+              - newPassword
+              additionalProperties: false
+      security: []
+  /account:
+    get:
+      summary: Свой профиль
+      operationId: operation5
+      description: 'Доступ: USER, OPERATOR, ADMIN. Профиль определяется заголовком
+        X-User-Id; пароль и хэш исключены.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Account'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 401 UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      security:
+      - UserId: []
+  /auth/logout:
+    post:
+      summary: Выход из системы
+      operationId: operation6
+      description: 'Доступ: USER, OPERATOR, ADMIN. Снять is_logged_in. Повторный выход
+        считается отсутствием входа.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      loggedOut:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - loggedOut
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 401 UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Auth
+      security:
+      - UserId: []
+  /products:
+    get:
+      summary: Список товаров
+      operationId: operation7
+      description: 'Доступ: Все. Фильтры необязательны. Поиск по названию без учёта
+        регистра. Пустой результат — [].'
+      parameters:
+      - name: search
+        in: query
+        required: false
+        description: Подстрока названия
+        schema:
+          type: string
+          description: Подстрока названия
+      - name: category
+        in: query
+        required: false
+        description: Категория
+        schema:
+          type: string
+          description: Категория
+      - name: manufacturer
+        in: query
+        required: false
+        description: Производитель
+        schema:
+          type: string
+          description: Производитель
+      - name: minPrice
+        in: query
+        required: false
+        description: Стоимость в BYN, два знака после точки; >0
+        schema: &id006
+          type: string
+          description: Стоимость в BYN, два знака после точки; >0
+          pattern: ^[0-9]{1,10}\.[0-9]{2}$
+          example: '350.00'
+      - name: maxPrice
+        in: query
+        required: false
+        description: Стоимость в BYN, два знака после точки; >0
+        schema: *id006
+      - name: available
+        in: query
+        required: false
+        description: Доступность
+        schema:
+          type: boolean
+          description: Доступность
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 400 VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Products
+      security: []
+    post:
+      summary: Создание товара
+      operationId: operation9
+      description: 'Доступ: OPERATOR, ADMIN. Все поля обязательны. Цена больше нуля;
+        артикул уникален.'
+      parameters: []
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 409 SKU_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: &id007
+                sku: &id016
+                  type: string
+                  description: Уникальный артикул
+                  minLength: 1
+                  maxLength: 50
+                name: &id017
+                  type: string
+                  description: Название товара
+                  minLength: 1
+                  maxLength: 200
+                category: &id018
+                  type: string
+                  description: Категория
+                  minLength: 1
+                  maxLength: 100
+                manufacturer: &id019
+                  type: string
+                  description: Производитель
+                  minLength: 1
+                  maxLength: 100
+                characteristics: &id020
+                  type: object
+                  description: Технические характеристики
+                  additionalProperties: true
+                price: *id006
+                available: &id021
+                  type: boolean
+                  description: Доступен для заказа
+              required:
+              - sku
+              - name
+              - category
+              - manufacturer
+              - characteristics
+              - price
+              - available
+              additionalProperties: false
+      security:
+      - UserId: []
+  /products/{id}:
+    get:
+      summary: Один товар
+      operationId: operation8
+      description: 'Доступ: Все. Вернуть карточку, цену, характеристики и available.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Products
+      security: []
+    patch:
+      summary: Редактирование товара
+      operationId: operation10
+      description: 'Доступ: OPERATOR, ADMIN. Требуется хотя бы одно поле; проверять
+        только переданные значения. Снимки в заказах не менять.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 PRODUCT_NOT_FOUND; 409 SKU_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 PRODUCT_NOT_FOUND; 409 SKU_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *id007
+              additionalProperties: false
+              minProperties: 1
+      security:
+      - UserId: []
+    delete:
+      summary: Удаление товара
+      operationId: operation11
+      description: 'Доступ: ADMIN. Запретить удаление при наличии productId в массиве
+        любого заказа или накладной.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - deleted
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 PRODUCT_NOT_FOUND; 409 PRODUCT_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 PRODUCT_NOT_FOUND; 409 PRODUCT_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Products
+      security:
+      - UserId: []
+  /orders:
+    get:
+      summary: Список заказов
+      operationId: operation12
+      description: 'Доступ: USER, OPERATOR, ADMIN. USER видит только свои заказы,
+        сотрудники — все. Даты фильтруют created_at включительно.'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Состояние заказа
+        schema: &id010
+          type: string
+          description: Состояние заказа
+          enum:
+          - NEW
+          - PROCESSING
+          - READY
+          - COMPLETED
+          - CANCELLED
+      - name: dateFrom
+        in: query
+        required: false
+        description: Дата YYYY-MM-DD, не позже текущей даты для накладной
+        schema: &id008
+          type: string
+          description: Дата YYYY-MM-DD, не позже текущей даты для накладной
+          format: date
+      - name: dateTo
+        in: query
+        required: false
+        description: Дата YYYY-MM-DD, не позже текущей даты для накладной
+        schema: *id008
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 400 VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      security:
+      - UserId: []
+    post:
+      summary: Создание заказа
+      operationId: operation14
+      description: 'Доступ: USER. Непустой массив; quantity>0. Объединить повторы,
+        взять цены из каталога, рассчитать сумму. Статус NEW; buyerId — из авторизации.'
+      parameters: []
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 PRODUCT_NOT_FOUND; 409 PRODUCT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 PRODUCT_NOT_FOUND; 409 PRODUCT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: &id009
+                items:
+                  type: array
+                  description: Товары; одинаковые productId объединяются
+                  items:
+                    type: object
+                    properties:
+                      productId: *id002
+                      quantity: &id022
+                        type: integer
+                        description: Количество единиц
+                        minimum: 1
+                        maximum: 10000
+                    required:
+                    - productId
+                    - quantity
+                    additionalProperties: false
+                  minItems: 1
+                  maxItems: 100
+                recipientName: *id004
+                recipientPhone: *id005
+              required:
+              - items
+              - recipientName
+              - recipientPhone
+              additionalProperties: false
+      security:
+      - UserId: []
+  /orders/{id}:
+    get:
+      summary: Один заказ
+      operationId: operation13
+      description: 'Доступ: USER, OPERATOR, ADMIN. USER может читать только свой заказ.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 404 ORDER_NOT_FOUND; 403 FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ORDER_NOT_FOUND; 403 FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      security:
+      - UserId: []
+    patch:
+      summary: Редактирование заказа
+      operationId: operation15
+      description: 'Доступ: USER, OPERATOR, ADMIN. USER меняет свой NEW. Сотрудники
+        меняют только контакты NEW, PROCESSING, READY. При изменении items пересчитать
+        по текущим ценам.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS, PRODUCT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS, PRODUCT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *id009
+              additionalProperties: false
+              minProperties: 1
+      security:
+      - UserId: []
+    delete:
+      summary: Удаление заказа
+      operationId: operation16
+      description: 'Доступ: USER, ADMIN. USER удаляет только свой NEW; ADMIN — любой
+        NEW. Иные статусы запрещены.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - deleted
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      security:
+      - UserId: []
+  /orders/{id}/status:
+    patch:
+      summary: Изменение статуса заказа
+      operationId: operation17
+      description: 'Доступ: USER, OPERATOR, ADMIN. Сотрудники: NEW→PROCESSING→READY→COMPLETED;
+        отмена до завершения. USER: только свой NEW→CANCELLED. Повтор перехода запрещён.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Order'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: *id010
+              required:
+              - status
+              additionalProperties: false
+              minProperties: 1
+      security:
+      - UserId: []
+  /invoices:
+    get:
+      summary: Список накладных
+      operationId: operation18
+      description: 'Доступ: USER, OPERATOR, ADMIN. USER видит только ISSUED к своим
+        заказам; сотрудники — все. number — точный поиск; даты фильтруют invoice_date.'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Состояние накладной
+        schema: &id024
+          type: string
+          description: Состояние накладной
+          enum:
+          - DRAFT
+          - ISSUED
+          - CANCELLED
+      - name: dateFrom
+        in: query
+        required: false
+        description: Дата YYYY-MM-DD, не позже текущей даты для накладной
+        schema: *id008
+      - name: dateTo
+        in: query
+        required: false
+        description: Дата YYYY-MM-DD, не позже текущей даты для накладной
+        schema: *id008
+      - name: number
+        in: query
+        required: false
+        description: Уникальный номер накладной
+        schema: &id011
+          type: string
+          description: Уникальный номер накладной
+          minLength: 1
+          maxLength: 50
+      - name: orderId
+        in: query
+        required: false
+        description: Уникальный идентификатор UUID
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: 400 VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      security:
+      - UserId: []
+    post:
+      summary: Создание накладной
+      operationId: operation20
+      description: 'Доступ: OPERATOR, ADMIN. Заказ только COMPLETED. Скопировать получателя,
+        items и total; статус DRAFT. Проверка и вставка в одной транзакции.'
+      parameters: []
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS, INVOICE_ALREADY_EXISTS,
+            INVOICE_NUMBER_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 ORDER_NOT_FOUND; 409 INVALID_STATUS, INVOICE_ALREADY_EXISTS,
+            INVOICE_NUMBER_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderId: *id002
+                number: *id011
+                date: *id008
+              required:
+              - orderId
+              - number
+              - date
+              additionalProperties: false
+      security:
+      - UserId: []
+  /invoices/{id}:
+    get:
+      summary: Одна накладная
+      operationId: operation19
+      description: 'Доступ: USER, OPERATOR, ADMIN. USER читает только ISSUED своего
+        заказа; сотрудники — любую.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 404 INVOICE_NOT_FOUND; 403 FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 INVOICE_NOT_FOUND; 403 FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      security:
+      - UserId: []
+    patch:
+      summary: Редактирование накладной
+      operationId: operation21
+      description: 'Доступ: OPERATOR, ADMIN. Только DRAFT. Хотя бы одно поле. Заказ,
+        получателя, товары и сумму менять нельзя.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS, INVOICE_NUMBER_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS, INVOICE_NUMBER_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                number: *id011
+                date: *id008
+              additionalProperties: false
+              minProperties: 1
+      security:
+      - UserId: []
+    delete:
+      summary: Удаление накладной
+      operationId: operation22
+      description: 'Доступ: ADMIN. Удаляется только DRAFT. После удаления черновика
+        заказ снова доступен для создания накладной.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: 'true'
+                    required:
+                    - deleted
+                    additionalProperties: false
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      security:
+      - UserId: []
+  /invoices/{id}/issue:
+    post:
+      summary: Оформление накладной
+      operationId: operation23
+      description: 'Доступ: OPERATOR, ADMIN. Только DRAFT→ISSUED. Проверить завершённый
+        заказ и соответствие сохранённых данных. Складские операции отсутствуют.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      security:
+      - UserId: []
+  /invoices/{id}/cancel:
+    post:
+      summary: Отмена накладной
+      operationId: operation24
+      description: 'Доступ: ADMIN. Только ISSUED→CANCELLED. Причина 1–500 символов.
+        Документ сохраняется; заказ не изменяется.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Invoice'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 404 INVOICE_NOT_FOUND; 409 INVALID_STATUS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Invoices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: Причина отмены
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - reason
+              additionalProperties: false
+      security:
+      - UserId: []
+  /operators:
+    get:
+      summary: Список Операторов
+      operationId: operation25
+      description: 'Доступ: ADMIN. Только role=OPERATOR, включая заблокированных.
+        Пароли и хэши не возвращать.'
+      parameters: []
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 403 FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Operators
+      security:
+      - UserId: []
+    post:
+      summary: Создание Оператора
+      operationId: operation27
+      description: 'Доступ: ADMIN. Роль OPERATOR; emailConfirmed=false, isBlocked=false.
+        До входа требуется учебное подтверждение email.'
+      parameters: []
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Account'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Запись или маршрут не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 409 EMAIL_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Operators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *id012
+              required:
+              - email
+              - password
+              - fullName
+              - phone
+              additionalProperties: false
+      security:
+      - UserId: []
+  /operators/{id}:
+    get:
+      summary: Один Оператор
+      operationId: operation26
+      description: 'Доступ: ADMIN. Идентификатор должен принадлежать роли OPERATOR.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Account'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 OPERATOR_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Operators
+      security:
+      - UserId: []
+    patch:
+      summary: Редактирование Оператора
+      operationId: operation28
+      description: 'Доступ: ADMIN. Меняются только указанные поля. При блокировке
+        снять is_logged_in. email и role неизменны.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: UUID записи
+        schema: *id002
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Account'
+                required:
+                - data
+                additionalProperties: false
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN / ACCOUNT_BLOCKED / ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 404 OPERATOR_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до освобождения окна
+              schema:
+                type: integer
+                minimum: 1
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Operators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName: *id004
+                phone: *id005
+                isBlocked:
+                  type: boolean
+                  description: Блокировка или разблокировка
+              additionalProperties: false
+              minProperties: 1
+      security:
+      - UserId: []
+  /time-to-words:
+    post:
+      summary: ЛР3 Время прописью
+      operationId: timeToWords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                time:
+                  type: string
+                  description: Время ЧЧ.ММ.СС
+                  pattern: ^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$
+                  example: 12.01.20
+              required:
+              - time
+              additionalProperties: false
+      responses:
+        '200':
+          description: Время прописью
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  time:
+                    type: string
+                    description: Исходное время
+                  result:
+                    type: string
+                    description: Русский текст
+                required:
+                - time
+                - result
+                additionalProperties: false
+        '400':
+          description: INVALID_TYPE / INVALID_FORMAT / OUT_OF_RANGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id: *id002
+        createdAt: &id014
+          type: string
+          description: Дата создания
+          format: date-time
+        updatedAt: &id015
+          type: string
+          description: Дата обновления
+          format: date-time
+        email: *id001
+        fullName: *id004
+        phone: *id005
+        role: *id013
+        emailConfirmed:
+          type: boolean
+          description: Email подтверждён
+        isBlocked:
+          type: boolean
+          description: Доступ заблокирован
+      required:
+      - id
+      - createdAt
+      - updatedAt
+      - email
+      - fullName
+      - phone
+      - role
+      - emailConfirmed
+      - isBlocked
+      additionalProperties: false
+    Product:
+      type: object
+      properties:
+        id: *id002
+        createdAt: *id014
+        updatedAt: *id015
+        sku: *id016
+        name: *id017
+        category: *id018
+        manufacturer: *id019
+        characteristics: *id020
+        price: *id006
+        available: *id021
+      required:
+      - id
+      - createdAt
+      - updatedAt
+      - sku
+      - name
+      - category
+      - manufacturer
+      - characteristics
+      - price
+      - available
+      additionalProperties: false
+    Order:
+      type: object
+      properties:
+        id: *id002
+        createdAt: *id014
+        updatedAt: *id015
+        buyerId: *id002
+        recipientName: *id004
+        recipientPhone: *id005
+        items:
+          type: array
+          items: &id023
+            type: object
+            properties:
+              productId: *id002
+              quantity: *id022
+              name:
+                type: string
+                description: Сохранённое название товара
+              price: *id006
+            required:
+            - productId
+            - quantity
+            - name
+            - price
+            additionalProperties: false
+        total: *id006
+        status: *id010
+      required:
+      - id
+      - createdAt
+      - updatedAt
+      - buyerId
+      - recipientName
+      - recipientPhone
+      - items
+      - total
+      - status
+      additionalProperties: false
+    Invoice:
+      type: object
+      properties:
+        id: *id002
+        createdAt: *id014
+        updatedAt: *id015
+        orderId: *id002
+        number: *id011
+        date: *id008
+        recipientName: *id004
+        recipientPhone: *id005
+        items:
+          type: array
+          items: *id023
+        total: *id006
+        status: *id024
+        cancelReason:
+          type: string
+          description: Причина отмены; иначе null
+          nullable: true
+          maxLength: 500
+      required:
+      - id
+      - createdAt
+      - updatedAt
+      - orderId
+      - number
+      - date
+      - recipientName
+      - recipientPhone
+      - items
+      - total
+      - status
+      - cancelReason
+      additionalProperties: false
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Машинный код ошибки
+            message:
+              type: string
+              description: Сообщение на русском
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    description: Поле с ошибкой
+                  message:
+                    type: string
+                    description: Описание ошибки
+                required:
+                - field
+                - message
+                additionalProperties: false
+          required:
+          - code
+          - message
+          - details
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false
+  securitySchemes:
+    UserId:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: UUID учётки с is_logged_in=true; учебная модель

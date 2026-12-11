@@ -5,7 +5,7 @@ import json
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
-from server import Handler, ENDPOINT
+from lab3_server import Handler, ENDPOINT
 from time_words import InputError, time_to_words
 
 
