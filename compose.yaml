@@ -1,0 +1,27 @@
+name: gotham
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: gotham
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run python3 init.py}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run python3 init.py}
+    volumes:
+      - city:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d gotham"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    ports: ["127.0.0.1:8055:8000"]
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db/gotham
+      RATE_LIMIT: ${RATE_LIMIT:-60}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  city:

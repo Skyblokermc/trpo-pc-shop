@@ -1,0 +1,3507 @@
+openapi: 3.0.3
+info:
+  title: Готэм • Происшествия и герои
+  description: Учебный API. Выполните вход и вставьте data.id в Authorize (X-User-Id).
+    Для входа в другую роль очистите Authorize. Лимит по умолчанию 60 запросов в минуту.
+  version: 1.0.0
+servers:
+- url: /api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Регистрация
+      operationId: register
+      tags:
+      - Вход и профиль
+      parameters: []
+      security: []
+      description: Доступ — гость.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+                password:
+                  type: string
+                  description: Пароль с буквой и цифрой
+                  format: password
+                  minLength: 8
+                  maxLength: 128
+                fullName:
+                  type: string
+                  description: ФИО
+                  minLength: 1
+                  maxLength: 200
+              additionalProperties: false
+              required:
+              - email
+              - password
+              - fullName
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      accountId:
+                        type: string
+                        description: UUID нового пользователя
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                    additionalProperties: false
+                    required:
+                    - accountId
+                    - email
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: EMAIL_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/confirm-email:
+    post:
+      summary: Подтверждение почты
+      operationId: confirm
+      tags:
+      - Вход и профиль
+      parameters: []
+      security: []
+      description: Доступ — гость.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+              additionalProperties: false
+              required:
+              - email
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      emailConfirmed:
+                        type: boolean
+                        description: Почта подтверждена
+                    additionalProperties: false
+                    required:
+                    - emailConfirmed
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, ALREADY_AUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: EMAIL_ALREADY_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      summary: Вход
+      operationId: login
+      tags:
+      - Вход и профиль
+      parameters: []
+      security: []
+      description: Доступ — гость.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+                password:
+                  type: string
+                  description: Пароль с буквой и цифрой
+                  format: password
+                  minLength: 8
+                  maxLength: 128
+              additionalProperties: false
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                      fullName:
+                        type: string
+                        description: ФИО
+                        minLength: 1
+                        maxLength: 200
+                      role:
+                        type: string
+                        description: Роль учётной записи
+                    additionalProperties: false
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED, INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, ALREADY_AUTHENTICATED, EMAIL_NOT_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/password-reset:
+    post:
+      summary: Смена пароля без кода
+      operationId: reset_password
+      tags:
+      - Вход и профиль
+      parameters: []
+      security: []
+      description: Доступ — гость.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+                newPassword:
+                  type: string
+                  description: Новый пароль с буквой и цифрой
+                  format: password
+                  minLength: 8
+                  maxLength: 128
+              additionalProperties: false
+              required:
+              - email
+              - newPassword
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      passwordChanged:
+                        type: boolean
+                        description: Пароль изменён
+                    additionalProperties: false
+                    required:
+                    - passwordChanged
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, ALREADY_AUTHENTICATED, EMAIL_NOT_CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /account:
+    get:
+      summary: Мой профиль
+      operationId: profile
+      tags:
+      - Вход и профиль
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — USER, OPERATOR, ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                      fullName:
+                        type: string
+                        description: ФИО
+                        minLength: 1
+                        maxLength: 200
+                      role:
+                        type: string
+                        description: Роль учётной записи
+                      emailConfirmed:
+                        type: boolean
+                        description: Почта подтверждена
+                    additionalProperties: false
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+                    - emailConfirmed
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      summary: Выход
+      operationId: logout
+      tags:
+      - Вход и профиль
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — USER, OPERATOR, ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      loggedOut:
+                        type: boolean
+                        description: Выход выполнен
+                    additionalProperties: false
+                    required:
+                    - loggedOut
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incident-statuses:
+    get:
+      summary: Статусы происшествий
+      operationId: statuses
+      tags:
+      - Происшествия
+      parameters: []
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код справочника
+                        title:
+                          type: string
+                          description: Название
+                          minLength: 1
+                          maxLength: 200
+                        sortOrder:
+                          type: integer
+                          description: Порядок показа
+                      additionalProperties: false
+                      required:
+                      - code
+                      - title
+                      - sortOrder
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /danger-levels:
+    get:
+      summary: Уровни опасности
+      operationId: levels
+      tags:
+      - Происшествия
+      parameters: []
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          description: Код справочника
+                        title:
+                          type: string
+                          description: Название
+                          minLength: 1
+                          maxLength: 200
+                        sortOrder:
+                          type: integer
+                          description: Порядок показа
+                        weight:
+                          type: integer
+                          description: Вес опасности 1, 2, 3 или 5
+                      additionalProperties: false
+                      required:
+                      - code
+                      - title
+                      - sortOrder
+                      - weight
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incidents:
+    get:
+      summary: Сводка происшествий от новых к старым
+      operationId: incidents
+      tags:
+      - Происшествия
+      parameters:
+      - in: query
+        name: status
+        description: Этап обработки
+        schema:
+          type: string
+          description: Этап обработки
+          enum:
+          - NEW
+          - IN_PROGRESS
+          - HERO_ON_SITE
+          - RESOLVED
+          - REJECTED
+      - in: query
+        name: district
+        description: Район города
+        schema:
+          type: string
+          description: Район города
+          minLength: 1
+          maxLength: 100
+      - in: query
+        name: dangerLevel
+        description: Уровень опасности
+        schema:
+          type: string
+          description: Уровень опасности
+          enum:
+          - LOW
+          - MEDIUM
+          - HIGH
+          - CRITICAL
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        title:
+                          type: string
+                          description: Название
+                          minLength: 1
+                          maxLength: 200
+                        district:
+                          type: string
+                          description: Район города
+                          minLength: 1
+                          maxLength: 100
+                        dangerLevel:
+                          type: string
+                          description: Уровень опасности
+                          enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - CRITICAL
+                        status:
+                          type: string
+                          description: Этап обработки
+                          enum:
+                          - NEW
+                          - IN_PROGRESS
+                          - HERO_ON_SITE
+                          - RESOLVED
+                          - REJECTED
+                        createdAt:
+                          type: string
+                          description: Дата создания
+                          format: date-time
+                      additionalProperties: false
+                      required:
+                      - id
+                      - title
+                      - district
+                      - dangerLevel
+                      - status
+                      - createdAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Сообщить о происшествии
+      operationId: report
+      tags:
+      - Происшествия
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — USER, OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: Название
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  description: Описание происшествия
+                  minLength: 1
+                  maxLength: 5000
+                district:
+                  type: string
+                  description: Район города
+                  minLength: 1
+                  maxLength: 100
+                dangerLevel:
+                  type: string
+                  description: Уровень опасности
+                  enum:
+                  - LOW
+                  - MEDIUM
+                  - HIGH
+                  - CRITICAL
+              additionalProperties: false
+              required:
+              - title
+              - description
+              - district
+              - dangerLevel
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      title:
+                        type: string
+                        description: Название
+                        minLength: 1
+                        maxLength: 200
+                      district:
+                        type: string
+                        description: Район города
+                        minLength: 1
+                        maxLength: 100
+                      dangerLevel:
+                        type: string
+                        description: Уровень опасности
+                        enum:
+                        - LOW
+                        - MEDIUM
+                        - HIGH
+                        - CRITICAL
+                      status:
+                        type: string
+                        description: Этап обработки
+                        enum:
+                        - NEW
+                        - IN_PROGRESS
+                        - HERO_ON_SITE
+                        - RESOLVED
+                        - REJECTED
+                      createdAt:
+                        type: string
+                        description: Дата создания
+                        format: date-time
+                    additionalProperties: false
+                    required:
+                    - id
+                    - title
+                    - district
+                    - dangerLevel
+                    - status
+                    - createdAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incidents/{incidentId}:
+    get:
+      summary: Карточка происшествия
+      operationId: incident
+      tags:
+      - Происшествия
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    oneOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        title:
+                          type: string
+                          description: Название
+                          minLength: 1
+                          maxLength: 200
+                        description:
+                          type: string
+                          description: Описание происшествия
+                          minLength: 1
+                          maxLength: 5000
+                        district:
+                          type: string
+                          description: Район города
+                          minLength: 1
+                          maxLength: 100
+                        dangerLevel:
+                          type: string
+                          description: Уровень опасности
+                          enum:
+                          - LOW
+                          - MEDIUM
+                          - HIGH
+                          - CRITICAL
+                        status:
+                          type: string
+                          description: Этап обработки
+                          enum:
+                          - NEW
+                          - IN_PROGRESS
+                          - HERO_ON_SITE
+                          - RESOLVED
+                          - REJECTED
+                        createdAt:
+                          type: string
+                          description: Дата создания
+                          format: date-time
+                        createdBy:
+                          type: string
+                          description: UUID автора
+                          format: uuid
+                        resolvedAt:
+                          type: string
+                          description: Момент устранения
+                          format: date-time
+                          nullable: true
+                        responses:
+                          type: array
+                          description: Отклики на происшествие
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                description: Идентификатор записи
+                                format: uuid
+                              hero:
+                                type: object
+                                description: Назначенный герой
+                                properties:
+                                  id:
+                                    type: string
+                                    description: Идентификатор записи
+                                    format: uuid
+                                  name:
+                                    type: string
+                                    description: Псевдоним или специализация
+                                    minLength: 1
+                                    maxLength: 100
+                                additionalProperties: false
+                                required:
+                                - id
+                                - name
+                              result:
+                                type: string
+                                description: Итог работы
+                                enum:
+                                - IN_PROGRESS
+                                - SUCCESS
+                                - FAILED
+                              report:
+                                type: string
+                                description: Комментарий диспетчера
+                                nullable: true
+                                minLength: 0
+                                maxLength: 2000
+                              assignedAt:
+                                type: string
+                                description: Дата назначения
+                                format: date-time
+                              finishedAt:
+                                type: string
+                                description: Дата завершения отклика
+                                format: date-time
+                                nullable: true
+                            additionalProperties: false
+                            required:
+                            - id
+                            - hero
+                            - result
+                            - report
+                            - assignedAt
+                            - finishedAt
+                      additionalProperties: false
+                      required:
+                      - id
+                      - title
+                      - description
+                      - district
+                      - dangerLevel
+                      - status
+                      - createdAt
+                      - createdBy
+                      - resolvedAt
+                      - responses
+                    - type: object
+                      maxProperties: 0
+                      description: Запись отсутствует
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Изменить заявку (житель — только свою новую)
+      operationId: edit_incident
+      tags:
+      - Происшествия
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — USER, OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: Название
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  description: Описание происшествия
+                  minLength: 1
+                  maxLength: 5000
+                district:
+                  type: string
+                  description: Район города
+                  minLength: 1
+                  maxLength: 100
+                dangerLevel:
+                  type: string
+                  description: Уровень опасности
+                  enum:
+                  - LOW
+                  - MEDIUM
+                  - HIGH
+                  - CRITICAL
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      title:
+                        type: string
+                        description: Название
+                        minLength: 1
+                        maxLength: 200
+                      description:
+                        type: string
+                        description: Описание происшествия
+                        minLength: 1
+                        maxLength: 5000
+                      district:
+                        type: string
+                        description: Район города
+                        minLength: 1
+                        maxLength: 100
+                      dangerLevel:
+                        type: string
+                        description: Уровень опасности
+                        enum:
+                        - LOW
+                        - MEDIUM
+                        - HIGH
+                        - CRITICAL
+                      status:
+                        type: string
+                        description: Этап обработки
+                        enum:
+                        - NEW
+                        - IN_PROGRESS
+                        - HERO_ON_SITE
+                        - RESOLVED
+                        - REJECTED
+                      updatedAt:
+                        type: string
+                        description: Время изменения
+                        format: date-time
+                    additionalProperties: false
+                    required:
+                    - id
+                    - title
+                    - description
+                    - district
+                    - dangerLevel
+                    - status
+                    - updatedAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: INCIDENT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить заявку с откликами (житель — только свою новую)
+      operationId: delete_incident
+      tags:
+      - Происшествия
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — USER, ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: Удаление выполнено
+                    additionalProperties: false
+                    required:
+                    - deleted
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: INCIDENT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incidents/{incidentId}/status:
+    patch:
+      summary: Перевести заявку на следующий этап
+      operationId: change_status
+      tags:
+      - Происшествия
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: Этап обработки
+                  enum:
+                  - NEW
+                  - IN_PROGRESS
+                  - HERO_ON_SITE
+                  - RESOLVED
+                  - REJECTED
+              additionalProperties: false
+              required:
+              - status
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      status:
+                        type: string
+                        description: Этап обработки
+                        enum:
+                        - NEW
+                        - IN_PROGRESS
+                        - HERO_ON_SITE
+                        - RESOLVED
+                        - REJECTED
+                      resolvedAt:
+                        type: string
+                        description: Момент устранения
+                        format: date-time
+                        nullable: true
+                    additionalProperties: false
+                    required:
+                    - id
+                    - status
+                    - resolvedAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: INVALID_STATUS_TRANSITION, NO_HERO_ASSIGNED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /heroes:
+    get:
+      summary: Герои и рейтинг
+      operationId: heroes
+      tags:
+      - Герои
+      parameters: []
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        name:
+                          type: string
+                          description: Псевдоним или специализация
+                          minLength: 1
+                          maxLength: 100
+                        specializations:
+                          type: array
+                          description: Специализации по порядку
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                                description: Код специализации
+                              name:
+                                type: string
+                                description: Псевдоним или специализация
+                                minLength: 1
+                                maxLength: 100
+                            additionalProperties: false
+                            required:
+                            - id
+                            - name
+                        rating:
+                          type: integer
+                          description: Взвешенный процент успеха от 0 до 100, null
+                            без закрытых откликов
+                          nullable: true
+                        isAvailable:
+                          type: boolean
+                          description: Доступность, в списке только после входа
+                      additionalProperties: false
+                      required:
+                      - id
+                      - name
+                      - specializations
+                      - rating
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Создать героя
+      operationId: new_hero
+      tags:
+      - Герои
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Псевдоним или специализация
+                  minLength: 1
+                  maxLength: 100
+                specializationIds:
+                  type: array
+                  description: Уникальные номера специализаций по порядку
+                  items:
+                    type: integer
+                    minimum: 1
+                  uniqueItems: true
+                  minItems: 1
+                  example:
+                  - 6
+                  - 7
+                isAvailable:
+                  type: boolean
+                  description: Доступность, в списке только после входа
+              additionalProperties: false
+              required:
+              - name
+              - specializationIds
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      name:
+                        type: string
+                        description: Псевдоним или специализация
+                        minLength: 1
+                        maxLength: 100
+                      specializations:
+                        type: array
+                        description: Специализации по порядку
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: Код специализации
+                            name:
+                              type: string
+                              description: Псевдоним или специализация
+                              minLength: 1
+                              maxLength: 100
+                          additionalProperties: false
+                          required:
+                          - id
+                          - name
+                      isAvailable:
+                        type: boolean
+                        description: Доступность, в списке только после входа
+                      rating:
+                        type: integer
+                        description: Взвешенный процент успеха от 0 до 100, null без
+                          закрытых откликов
+                        nullable: true
+                    additionalProperties: false
+                    required:
+                    - id
+                    - name
+                    - specializations
+                    - isAvailable
+                    - rating
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: HERO_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /heroes/{heroId}:
+    get:
+      summary: Профиль героя
+      operationId: hero
+      tags:
+      - Герои
+      parameters:
+      - in: path
+        name: heroId
+        description: UUID героя
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - {}
+      - Session: []
+      description: Доступ — все роли.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    oneOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        name:
+                          type: string
+                          description: Псевдоним или специализация
+                          minLength: 1
+                          maxLength: 100
+                        specializations:
+                          type: array
+                          description: Специализации по порядку
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                                description: Код специализации
+                              name:
+                                type: string
+                                description: Псевдоним или специализация
+                                minLength: 1
+                                maxLength: 100
+                            additionalProperties: false
+                            required:
+                            - id
+                            - name
+                        rating:
+                          type: integer
+                          description: Взвешенный процент успеха от 0 до 100, null
+                            без закрытых откликов
+                          nullable: true
+                        isAvailable:
+                          type: boolean
+                          description: Доступность, в списке только после входа
+                        closedResponses:
+                          type: integer
+                          description: Завершённые отклики
+                        successfulResponses:
+                          type: integer
+                          description: Успешные отклики
+                        createdAt:
+                          type: string
+                          description: Дата создания
+                          format: date-time
+                      additionalProperties: false
+                      required:
+                      - id
+                      - name
+                      - specializations
+                      - rating
+                      - isAvailable
+                      - closedResponses
+                      - successfulResponses
+                      - createdAt
+                    - type: object
+                      maxProperties: 0
+                      description: Запись отсутствует
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Изменить героя (имя меняет только администратор)
+      operationId: edit_hero
+      tags:
+      - Герои
+      parameters:
+      - in: path
+        name: heroId
+        description: UUID героя
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Псевдоним или специализация
+                  minLength: 1
+                  maxLength: 100
+                specializationIds:
+                  type: array
+                  description: Уникальные номера специализаций по порядку
+                  items:
+                    type: integer
+                    minimum: 1
+                  uniqueItems: true
+                  minItems: 1
+                  example:
+                  - 6
+                  - 7
+                isAvailable:
+                  type: boolean
+                  description: Доступность, в списке только после входа
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      name:
+                        type: string
+                        description: Псевдоним или специализация
+                        minLength: 1
+                        maxLength: 100
+                      specializations:
+                        type: array
+                        description: Специализации по порядку
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: Код специализации
+                            name:
+                              type: string
+                              description: Псевдоним или специализация
+                              minLength: 1
+                              maxLength: 100
+                          additionalProperties: false
+                          required:
+                          - id
+                          - name
+                      isAvailable:
+                        type: boolean
+                        description: Доступность, в списке только после входа
+                    additionalProperties: false
+                    required:
+                    - id
+                    - name
+                    - specializations
+                    - isAvailable
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: HERO_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить героя без откликов
+      operationId: delete_hero
+      tags:
+      - Герои
+      parameters:
+      - in: path
+        name: heroId
+        description: UUID героя
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: Удаление выполнено
+                    additionalProperties: false
+                    required:
+                    - deleted
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: HERO_HAS_RESPONSES
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incidents/{incidentId}/responses:
+    get:
+      summary: Назначения на происшествие
+      operationId: responses
+      tags:
+      - Отклики
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — USER, OPERATOR, ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        hero:
+                          type: object
+                          description: Назначенный герой
+                          properties:
+                            id:
+                              type: string
+                              description: Идентификатор записи
+                              format: uuid
+                            name:
+                              type: string
+                              description: Псевдоним или специализация
+                              minLength: 1
+                              maxLength: 100
+                          additionalProperties: false
+                          required:
+                          - id
+                          - name
+                        result:
+                          type: string
+                          description: Итог работы
+                          enum:
+                          - IN_PROGRESS
+                          - SUCCESS
+                          - FAILED
+                        report:
+                          type: string
+                          description: Комментарий диспетчера
+                          nullable: true
+                          minLength: 0
+                          maxLength: 2000
+                        assignedAt:
+                          type: string
+                          description: Дата назначения
+                          format: date-time
+                        finishedAt:
+                          type: string
+                          description: Дата завершения отклика
+                          format: date-time
+                          nullable: true
+                      additionalProperties: false
+                      required:
+                      - id
+                      - hero
+                      - result
+                      - report
+                      - assignedAt
+                      - finishedAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Назначить свободного героя
+      operationId: assign
+      tags:
+      - Отклики
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                heroId:
+                  type: string
+                  description: UUID героя
+                  format: uuid
+                report:
+                  type: string
+                  description: Комментарий диспетчера
+                  minLength: 0
+                  maxLength: 2000
+              additionalProperties: false
+              required:
+              - heroId
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      hero:
+                        type: object
+                        description: Назначенный герой
+                        properties:
+                          id:
+                            type: string
+                            description: Идентификатор записи
+                            format: uuid
+                          name:
+                            type: string
+                            description: Псевдоним или специализация
+                            minLength: 1
+                            maxLength: 100
+                        additionalProperties: false
+                        required:
+                        - id
+                        - name
+                      result:
+                        type: string
+                        description: Итог работы
+                        enum:
+                        - IN_PROGRESS
+                        - SUCCESS
+                        - FAILED
+                      report:
+                        type: string
+                        description: Комментарий диспетчера
+                        nullable: true
+                        minLength: 0
+                        maxLength: 2000
+                      assignedAt:
+                        type: string
+                        description: Дата назначения
+                        format: date-time
+                      finishedAt:
+                        type: string
+                        description: Дата завершения отклика
+                        format: date-time
+                        nullable: true
+                    additionalProperties: false
+                    required:
+                    - id
+                    - hero
+                    - result
+                    - report
+                    - assignedAt
+                    - finishedAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: INCIDENT_CLOSED, HERO_UNAVAILABLE, HERO_ALREADY_ASSIGNED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /incidents/{incidentId}/responses/{responseId}:
+    patch:
+      summary: Обновить результат или отчёт
+      operationId: finish_response
+      tags:
+      - Отклики
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: responseId
+        description: UUID отклика
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                result:
+                  type: string
+                  description: Итог работы
+                  enum:
+                  - IN_PROGRESS
+                  - SUCCESS
+                  - FAILED
+                report:
+                  type: string
+                  description: Комментарий диспетчера
+                  minLength: 0
+                  maxLength: 2000
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      result:
+                        type: string
+                        description: Итог работы
+                        enum:
+                        - IN_PROGRESS
+                        - SUCCESS
+                        - FAILED
+                      report:
+                        type: string
+                        description: Комментарий диспетчера
+                        nullable: true
+                        minLength: 0
+                        maxLength: 2000
+                      finishedAt:
+                        type: string
+                        description: Дата завершения отклика
+                        format: date-time
+                        nullable: true
+                    additionalProperties: false
+                    required:
+                    - id
+                    - result
+                    - report
+                    - finishedAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Снять назначение
+      operationId: withdraw
+      tags:
+      - Отклики
+      parameters:
+      - in: path
+        name: incidentId
+        description: UUID происшествия
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: responseId
+        description: UUID отклика
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      deleted:
+                        type: boolean
+                        description: Удаление выполнено
+                    additionalProperties: false
+                    required:
+                    - deleted
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/{userId}:
+    patch:
+      summary: Изменить ФИО жителя
+      operationId: rename
+      tags:
+      - Управление
+      parameters:
+      - in: path
+        name: userId
+        description: UUID жителя
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — OPERATOR, ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                  description: ФИО
+                  minLength: 1
+                  maxLength: 200
+              additionalProperties: false
+              required:
+              - fullName
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                      fullName:
+                        type: string
+                        description: ФИО
+                        minLength: 1
+                        maxLength: 200
+                      role:
+                        type: string
+                        description: Роль учётной записи
+                    additionalProperties: false
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /operators:
+    get:
+      summary: Список операторов
+      operationId: operators
+      tags:
+      - Управление
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        email:
+                          type: string
+                          description: Электронная почта
+                          format: email
+                          maxLength: 320
+                        fullName:
+                          type: string
+                          description: ФИО
+                          minLength: 1
+                          maxLength: 200
+                        isBlocked:
+                          type: boolean
+                          description: Блокировка оператора
+                        createdAt:
+                          type: string
+                          description: Дата создания
+                          format: date-time
+                      additionalProperties: false
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - isBlocked
+                      - createdAt
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Создать оператора с подтверждённой почтой
+      operationId: new_operator
+      tags:
+      - Управление
+      parameters: []
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+                password:
+                  type: string
+                  description: Пароль с буквой и цифрой
+                  format: password
+                  minLength: 8
+                  maxLength: 128
+                fullName:
+                  type: string
+                  description: ФИО
+                  minLength: 1
+                  maxLength: 200
+              additionalProperties: false
+              required:
+              - email
+              - password
+              - fullName
+      responses:
+        '201':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                      fullName:
+                        type: string
+                        description: ФИО
+                        minLength: 1
+                        maxLength: 200
+                      role:
+                        type: string
+                        description: Роль учётной записи
+                    additionalProperties: false
+                    required:
+                    - id
+                    - email
+                    - fullName
+                    - role
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: EMAIL_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /operators/{operatorId}:
+    get:
+      summary: Профиль оператора
+      operationId: operator
+      tags:
+      - Управление
+      parameters:
+      - in: path
+        name: operatorId
+        description: UUID оператора
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    oneOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Идентификатор записи
+                          format: uuid
+                        email:
+                          type: string
+                          description: Электронная почта
+                          format: email
+                          maxLength: 320
+                        fullName:
+                          type: string
+                          description: ФИО
+                          minLength: 1
+                          maxLength: 200
+                        isBlocked:
+                          type: boolean
+                          description: Блокировка оператора
+                        emailConfirmed:
+                          type: boolean
+                          description: Почта подтверждена
+                        createdAt:
+                          type: string
+                          description: Дата создания
+                          format: date-time
+                      additionalProperties: false
+                      required:
+                      - id
+                      - email
+                      - fullName
+                      - isBlocked
+                      - emailConfirmed
+                      - createdAt
+                    - type: object
+                      maxProperties: 0
+                      description: Запись отсутствует
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: Изменить оператора
+      operationId: edit_operator
+      tags:
+      - Управление
+      parameters:
+      - in: path
+        name: operatorId
+        description: UUID оператора
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: Электронная почта
+                  format: email
+                  maxLength: 320
+                password:
+                  type: string
+                  description: Пароль с буквой и цифрой
+                  format: password
+                  minLength: 8
+                  maxLength: 128
+                fullName:
+                  type: string
+                  description: ФИО
+                  minLength: 1
+                  maxLength: 200
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      email:
+                        type: string
+                        description: Электронная почта
+                        format: email
+                        maxLength: 320
+                      fullName:
+                        type: string
+                        description: ФИО
+                        minLength: 1
+                        maxLength: 200
+                    additionalProperties: false
+                    required:
+                    - id
+                    - email
+                    - fullName
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: EMAIL_ALREADY_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /operators/{operatorId}/block:
+    patch:
+      summary: Блокировка или разблокировка
+      operationId: block
+      tags:
+      - Управление
+      parameters:
+      - in: path
+        name: operatorId
+        description: UUID оператора
+        schema:
+          type: string
+          format: uuid
+        required: true
+      security:
+      - Session: []
+      description: Доступ — ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isBlocked:
+                  type: boolean
+                  description: Блокировка оператора
+              additionalProperties: false
+              required:
+              - isBlocked
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: Идентификатор записи
+                        format: uuid
+                      isBlocked:
+                        type: boolean
+                        description: Блокировка оператора
+                    additionalProperties: false
+                    required:
+                    - id
+                    - isBlocked
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: ACCOUNT_BLOCKED, FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /time-to-words:
+    post:
+      summary: Время прописью (ЛР3)
+      operationId: time_endpoint
+      tags:
+      - ЛР3
+      parameters: []
+      security: []
+      description: Доступ — все роли.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                time:
+                  type: string
+                  description: Время ЧЧ.ММ.СС
+                  example: 12.01.20
+                  pattern: ^([01][0-9]|2[0-3])\.[0-5][0-9]\.[0-5][0-9]$
+              additionalProperties: false
+              required:
+              - time
+      responses:
+        '200':
+          description: Успешное выполнение
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  time:
+                    type: string
+                    description: Время ЧЧ.ММ.СС
+                    example: 12.01.20
+                    pattern: ^([01][0-9]|2[0-3])\.[0-5][0-9]\.[0-5][0-9]$
+                  result:
+                    type: string
+                    description: Время прописью
+                additionalProperties: false
+                required:
+                - time
+                - result
+        '400':
+          description: VALIDATION_ERROR, INVALID_TYPE, INVALID_FORMAT, OUT_OF_RANGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: TOO_MANY_REQUESTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Секунд до повтора
+              schema:
+                type: integer
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: BODY_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      name: X-User-Id
+      in: header
+      description: UUID активной учётной записи, полученный при входе
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          - details
+          properties:
+            code:
+              type: string
+              description: Машинный код
+            message:
+              type: string
+              description: Описание ошибки
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    description: Ошибочное поле
+                  message:
+                    type: string
+                    description: Причина
