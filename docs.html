@@ -1,4 +1,31 @@
-<!doctype html><html lang="ru"><meta charset="UTF-8"><title>Готэм • Swagger UI</title>
-<link rel="stylesheet" href="/swagger/swagger-ui.css"><div id="api"></div>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Готэм — Swagger UI</title>
+<link rel="stylesheet" href="/swagger/swagger-ui.css">
+<style>
+body{margin:0;background:#09111c;color:#e9f2fe;font:16px system-ui}
+header{background:linear-gradient(90deg,#08101bf0,#08101b88 38%,transparent 72%),url(/static/gotham.jpg) 50% 32%/cover;border-bottom:1px solid #3c5166}
+header div{max-width:1460px;margin:auto;padding:28px 25px;display:flex;align-items:center;gap:26px}
+header a{color:#d8eaff;font:24px Georgia,serif;text-decoration:none;letter-spacing:4px}header span{font-size:15px;letter-spacing:1px}
+#api{filter:invert(1) hue-rotate(180deg);background:#e7eff9;min-height:100vh}
+.swagger-ui .info{margin:22px 0}.swagger-ui .info hgroup.main{margin-bottom:10px}
+.swagger-ui .info .title{font:32px Georgia,serif;color:#172433}
+.swagger-ui .scheme-container,.swagger-ui .opblock .opblock-section-header{background:#dfebf7}
+.swagger-ui .scheme-container{padding:14px 0;margin-bottom:12px}
+.swagger-ui .opblock{margin:0 0 9px}.swagger-ui .opblock .opblock-summary-description{font-size:15px}
+.swagger-ui .opblock-tag{font-size:21px}
+.swagger-ui .opblock-body pre,.swagger-ui .highlight-code,.swagger-ui .microlight{filter:none}
+.swagger-ui .highlight-code,.swagger-ui .responses-inner pre.example{filter:invert(1) hue-rotate(180deg)}
+.swagger-ui .opblock .opblock-summary-method,.swagger-ui .btn.authorize,.swagger-ui .info .title small{filter:invert(1) hue-rotate(180deg)}
+.swagger-ui .opblock.opblock-post{background:#e2f1f3;border-color:#95b9c9}
+.swagger-ui .opblock.opblock-post .opblock-summary-method{background:#216466}
+.swagger-ui .opblock.opblock-get{background:#d7e8f9;border-color:#87adcf}
+.swagger-ui .opblock.opblock-get .opblock-summary-method{background:#2f618e}
+.swagger-ui .scheme-container .btn.authorize{color:#abd9fc;border-color:#88badf}
+.swagger-ui .scheme-container .btn.authorize svg{fill:#abd9fc}
+</style></head>
+<body><header><div><a href="/">← ГОТЭМ</a><span>Swagger UI</span></div></header>
+<div id="api"></div>
 <script src="/swagger/swagger-ui-bundle.js"></script>
-<script>SwaggerUIBundle({url:'/openapi.yaml',dom_id:'#api',validatorUrl:null,deepLinking:true,docExpansion:'list',defaultModelsExpandDepth:-1})</script></html>
+<script>SwaggerUIBundle({url:'/openapi.yaml',dom_id:'#api',validatorUrl:null,deepLinking:true,docExpansion:'list',defaultModelsExpandDepth:-1})</script></body></html>

@@ -1,81 +1,73 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Готэм • Диспетчерская</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#142938;background:#edf2f5;font:16px/1.45 system-ui,sans-serif}
-header{background:#102637;color:white}header>div,main{max-width:1380px;margin:auto;padding:20px 4vw}header>div,.row,form,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{margin-left:auto;gap:24px}a{color:#bcf4e3;text-decoration:none}a:hover{text-decoration:underline}strong{font-size:21px;letter-spacing:2px}svg{width:37px;fill:#66e8c1}
-h1{font-size:32px;letter-spacing:-1px;margin:12px 0 20px}h2{font-size:20px;margin:0 0 14px}small,.muted{color:#536979;font-size:14px}
-section,form{background:white;border:1px solid #d5dfe6;padding:20px;border-radius:12px}
-input,select,button{padding:10px 12px;font:inherit;border:1px solid #c2d0d9;background:white;border-radius:7px;max-width:100%;color:inherit}
-button{background:#076c60;color:white;border:1px solid transparent;cursor:pointer;font-weight:600}button:hover{filter:brightness(.92)}button:disabled{opacity:.42;cursor:default}
-.alt{background:#e5f1f3;color:#234957}form input{width:240px}form label{font-weight:600}
-.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:18px;margin:18px 0}section{min-width:0}section .row{margin:12px 0}.between{justify-content:space-between}
-input.grow{flex:1;min-width:130px}#feed{height:377px;overflow:auto}#feed button{display:block;width:100%;text-align:left;background:white;color:#1c3446;padding:12px;border:0;border-bottom:1px solid #e8eef2;border-radius:0}
-#feed button.active{background:#e4f6ef;border-left:4px solid #077d68}#feed span{display:block;font-size:14px;color:#577283;font-weight:400;margin-top:4px}
-#current{font-size:20px;font-weight:650}#metric{color:#046453;font-size:32px;font-weight:700}#state{display:inline-block;background:#e6effc;color:#204e85;border-radius:6px;padding:4px 10px;font-weight:600}
-#trace{background:#13293a;color:#d9ecf8;border:none;padding:17px 22px}#code{background:#80edd0;color:#0b3c37;padding:3px 10px;border-radius:5px;font-weight:700}
-pre{margin:10px 0 0;font:15px/1.45 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto}
-[hidden]{display:none!important}@media(max-width:850px){.grid{grid-template-columns:1fr}#feed{height:230px}}
-</style></head>
-<body><header><div><svg viewBox="0 0 40 40"><path d="M1 36V17H8V8H14V25H17V4H21V0H23V4H27V20H30V12H37V36Z"/></svg><strong>ГОТЭМ</strong> Диспетчерская<nav><a href="/docs">Swagger UI ↗</a><a href="/openapi.yaml">OpenAPI</a><a href="/time">ЛР3</a></nav></div></header>
-<main><div class="row between"><h1>Происшествия и герои</h1><div id="who">Гость</div></div>
-<form id="auth"><label for="email">Вход</label><input id="email" type="email" value="operator1@gotham.example" autocomplete="username"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password" required><button>Войти</button></form>
-<div class="row" id="tools" hidden><button class="alt" id="ops">Список операторов</button><button class="alt" id="exit">Выйти</button></div>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Готэм — Диспетчерская</title>
+<link rel="stylesheet" href="/static/city.css">
+<link rel="preload" as="image" href="/static/gotham.jpg">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="tower" viewBox="0 0 64 54"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M32 0 36 15 36 30 40 27 42 10 45 21 62 12 55 23 48 25 46 30 58 26 52 33 44 35 40 43 35 42 32 54 29 42 24 43 20 35 12 33 6 26 18 30 16 25 9 23 2 12 19 21 22 10 24 27 28 30 28 15Z M32 15 30 32 32 40 34 32Z M22 29 25 37 29 38Z M42 29 39 37 35 38Z"/></symbol>
+<symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="radar" viewBox="0 0 24 24"><path d="M21.5 9A10 10 0 1 1 15 2.5M18 10a6 6 0 1 1-4-4M12 12 21 3"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5ZM14 2v5h5M9 12h6M9 16h6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="M2 7 12 2l10 5v10l-10 5-10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></symbol>
+<symbol id="guard" viewBox="0 0 24 24"><path d="M12 2 3 6l1 8q1 5 8 8 7-3 8-8l1-8ZM12 8v5M12 16v.2"/></symbol>
+<symbol id="flask" viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M8 15h8"/></symbol>
+<symbol id="fire" viewBox="0 0 24 24"><path d="M12 2c1 6-7 7-7 13a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 3c0-5-2-8-3-9ZM12 13q-6 7 0 9 5-1 0-9Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+<symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 9 4v5c0 6-5 9-9 11-4-2-9-5-9-11V6Z M8 11l3 3 5-5"/></symbol>
+</svg>
+<header><div class="wrap row">
+ <div class="brand"><svg><use href="#tower"/></svg>Готэм</div>
+ <span class="division">Диспетчерская</span>
+ <nav><a href="/docs">Swagger UI ↗</a><a href="/openapi.yaml">OpenAPI</a><a href="/time">ЛР3</a></nav>
+ <span class="account"><svg><use href="#person"/></svg><span id="who">Гость</span></span>
+</div></header>
+<div class="panorama"><div class="wrap">
+ <div class="eyebrow"><i></i>Городская служба реагирования</div>
+ <h1>Происшествия и герои</h1>
+</div></div>
+<main class="wrap">
+<form id="auth" class="row panel">
+ <label for="email"><svg><use href="#key"/></svg>Вход в систему</label>
+ <input id="email" type="email" value="operator1@gotham.example" autocomplete="username" aria-label="Электронная почта" required>
+ <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password" aria-label="Пароль" required>
+ <button>Войти<svg><use href="#arrow"/></svg></button>
+</form>
+<div class="row panel" id="tools" hidden><span id="role"></span><button class="alt" id="ops">Список операторов</button><button class="alt" id="exit">Выйти</button></div>
 <div class="grid">
-<section><div class="row between"><h2>Сводка города</h2><button id="refresh" class="alt">Обновить</button></div>
-<div class="row"><input id="title" class="grow" aria-label="Название" value="Пожар на городской подстанции"><select id="danger" aria-label="Уровень"><option value="CRITICAL">Критический</option><option value="HIGH">Высокий</option><option value="MEDIUM">Средний</option><option value="LOW">Низкий</option></select></div>
-<div class="row"><input class="grow" id="district" aria-label="Район" value="Центр"><button id="create">Создать заявку</button></div>
-<div id="feed"></div></section>
-<section><h2>Карточка происшествия</h2><div id="current">Выберите заявку</div><div class="row"><span id="state">—</span><small id="place"></small></div>
-<div class="row"><button id="start">Принять в работу</button><button class="alt" id="remove">Удалить заявку</button></div>
-<hr style="border:0;border-top:1px solid #dbe3eb;margin:22px 0 15px">
-<div class="row between"><b>Герой</b><span class="muted">Рейтинг &nbsp; <span id="metric">—</span></span></div>
-<div class="row"><select id="hero" aria-label="Герой"></select><button id="assign">Назначить</button></div>
-<div id="spec" class="muted"></div><div id="resp" class="row"></div>
-<div class="row"><button id="arrive">Герой на месте</button><button id="success">Успешный отклик</button><button id="resolve">Устранено</button></div>
-<small>Рейтинг учитывает опасность происшествия и результат закрытого отклика.</small></section></div>
-<section id="trace"><div class="row"><span id="code">HTTP</span><b id="route">Обмен с API</b></div><pre id="result"></pre></section></main>
-<script>
-const $=id=>document.getElementById(id),put=(id,val)=>$(id).textContent=val;
-let user=null,inc=null,heroes=[],id=null;
-const names={NEW:'Новое',IN_PROGRESS:'В работе',HERO_ON_SITE:'Герой на месте',RESOLVED:'Устранено',REJECTED:'Отклонено',LOW:'Низкий',HIGH:'Высокий',MEDIUM:'Средний',CRITICAL:'Критический'};
-async function api(method,path,body,show=true){
- const headers=user?{'X-User-Id':user.id}:{};
- if(body)headers['Content-Type']='application/json';
- const r=await fetch('/api/v1'+path,{method,headers,body:JSON.stringify(body)}),j=await r.json();
- if(show||!r.ok){put('code',r.status);$('code').style.background=r.ok?'#80edd0':'#ffbfa2';put('route',method+' /api/v1'+path);put('result',JSON.stringify(j,null,2));$('result').scrollTop=0}
- if(!r.ok)throw Error(j.error.message);
- return j.data
-}
-function draw(){
- const h=heroes.find(a=>a.id===$('hero').value),r=inc?.responses?.find(x=>x.hero.id===h?.id),s=inc?.status;
- put('current',inc?.title||'Выберите заявку');put('state',names[s]||'—');put('place',s?inc.district+' · '+names[inc.dangerLevel]+' уровень':'');
- put('metric',h?.rating==null?'—':h.rating+'%');put('spec',h?.specializations.map(x=>x.name).join(' · ')||'');
- put('resp',r?'Отклик · '+r.result:'Герой не назначен');
- const staff=['ADMIN','OPERATOR'].includes(user?.role);
- for(const [k,v] of Object.entries({create:user,start:staff&&s==='NEW',remove:s&&(user?.role==='ADMIN'||(user?.id===inc.createdBy&&s==='NEW')),assign:staff&&s&&!['RESOLVED','REJECTED'].includes(s)&&h?.isAvailable&&!r,arrive:staff&&s==='IN_PROGRESS'&&inc.responses.length,success:staff&&r?.result==='IN_PROGRESS',resolve:staff&&s==='HERO_ON_SITE'&&inc.responses.length}))$(k).disabled=!v;
- $('auth').hidden=!!user;$('tools').hidden=!user;put('who',user?user.fullName+' · '+user.role:'Гость')
-}
-async function load(show=false){
- const list=await api('GET','/incidents',undefined,show);
- heroes=await api('GET','/heroes',undefined,false);
- const sel=$('hero'),prior=sel.value;sel.replaceChildren();
- heroes.forEach(h=>sel.add(new Option(h.name+(h.isAvailable==null?'':h.isAvailable?' · свободен':' · занят'),h.id,false,prior?h.id===prior:h.name==='Найтвинг')));
- if(!list.some(a=>a.id===id))id=list[0]?.id;
- inc=id?await api('GET','/incidents/'+id,undefined,false):null;
- $('feed').replaceChildren();
- for(const x of list){
- const b=document.createElement('button'),sub=document.createElement('span');b.textContent=x.title;sub.textContent=[x.district,names[x.dangerLevel],names[x.status]].join('  ·  ');b.append(sub);b.className=x.id===id?'active':'';b.onclick=async()=>{id=x.id;await api('GET','/incidents/'+id);await load()};$('feed').append(b)}
- draw()
-}
-$('auth').onsubmit=async e=>{e.preventDefault();user=await api('POST','/auth/login',{email:$('email').value,password:$('pw').value});$('pw').value='';await load()};
-$('exit').onclick=async()=>{await api('POST','/auth/logout');user=null;await load()};
-$('ops').onclick=()=>api('GET','/operators');$('hero').onchange=draw;$('refresh').onclick=()=>load(true);
-$('create').onclick=async()=>{id=(await api('POST','/incidents',{title:$('title').value,description:$('title').value,district:$('district').value,dangerLevel:$('danger').value})).id;await load()};
-for(const [k,status] of Object.entries({start:'IN_PROGRESS',arrive:'HERO_ON_SITE',resolve:'RESOLVED'}))$(k).onclick=async()=>{await api('PATCH','/incidents/'+id+'/status',{status});await load()};
-$('assign').onclick=async()=>{await api('POST','/incidents/'+id+'/responses',{heroId:$('hero').value});await load()};
-$('success').onclick=async()=>{const r=inc.responses.find(x=>x.hero.id===$('hero').value);await api('PATCH','/incidents/'+id+'/responses/'+r.id,{result:'SUCCESS',report:'Работы выполнены'});await load()};
-$('remove').onclick=async()=>{if(confirm('Удалить выбранное происшествие вместе с откликами?')){await api('DELETE','/incidents/'+id);await load()}};
-window.onunhandledrejection=e=>{e.preventDefault();if(e.reason instanceof TypeError)put('result',e.reason.message)};
-load(true)
-</script></body></html>
+<section class="panel">
+ <div class="row head"><h2><svg><use href="#radar"/></svg>Сводка города</h2><span id="count"></span>
+ <button id="refresh" class="plain"><svg><use href="#refreshIcon"/></svg>Обновить</button></div>
+ <div class="fields">
+  <input id="title" aria-label="Название" value="Пожар на городской подстанции">
+  <select id="danger" aria-label="Уровень"><option value="CRITICAL">Критический</option><option value="HIGH">Высокий</option><option value="MEDIUM">Средний</option><option value="LOW">Низкий</option></select>
+  <input id="district" aria-label="Район" value="Центр">
+  <button id="create" disabled>＋ Создать заявку</button>
+ </div>
+ <div id="feed" aria-label="Список происшествий"></div>
+</section>
+<section class="panel detail">
+ <div class="row head"><h2><svg><use href="#file"/></svg>Карточка происшествия</h2><span class="status" id="state">—</span></div>
+ <div class="incident"><h3 id="current">Выберите заявку</h3>
+  <div class="row location"><svg><use href="#pin"/></svg><span id="place"></span><span id="level"></span></div>
+  <div class="row"><button id="start" disabled>Принять в работу</button><button class="alt" id="remove" disabled>Удалить заявку</button></div>
+ </div>
+ <div class="ornament"><i></i></div>
+ <div class="hero">
+  <div class="row"><h2><svg><use href="#shield"/></svg>Герой</h2>
+   <div class="score">Рейтинг <span id="metric">—</span><span class="meter" aria-hidden="true"></span></div>
+  </div>
+  <div class="row choose"><select id="hero" aria-label="Герой"></select><button id="assign" disabled>Назначить</button></div>
+  <div id="spec"></div><div id="resp"></div>
+  <div class="row steps"><button id="arrive" disabled>Герой на месте</button><button id="success" disabled>Успешный отклик</button><button id="resolve" disabled>Устранено</button></div>
+ </div>
+</section></div>
+<details id="trace" class="panel"><summary><svg><use href="#terminal"/></svg><span id="code">HTTP</span><b id="route">Обмен с API</b><span id="note" role="status"></span></summary><pre id="result"></pre></details>
+</main><script src="/static/dashboard.js"></script></body></html>
