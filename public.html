@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Готэм — проверка ЛР5</title>
+  <style>
+    body{margin:0;background:#f2f6fa;font:17px/1.5 system-ui;color:#17283d}
+    header{background:#101f32;color:#fff;padding:30px 6%}
+    h1{font:36px Georgia,serif;margin:8px 0}
+    header p{color:#b8d7f0;margin:6px 0}
+    main{max-width:1180px;margin:26px auto;padding:0 6%}
+    nav,form{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:20px}
+    a{color:#16558a;text-underline-offset:4px}
+    select,button{padding:9px 14px;border:1px solid #8097b2;border-radius:4px;font:inherit;background:white}
+    button{background:#163c60;color:white;cursor:pointer}
+    output{font-weight:600}
+    article{border-bottom:1px solid #c0d0e0;padding:13px 0}
+    article span{display:block;color:#385876;font-size:15px}
+    code{font-size:15px}
+  </style>
+</head>
+<body>
+<header><p>ТРПО · Лабораторная работа № 5 · Занько Арсений, группа 2520</p>
+<h1>Готэм. Сводка происшествий</h1><p>Доступ для чтения</p></header>
+<main>
+<nav><a href="/api/v1/incidents">Сводка в JSON</a><a href="/docs">Swagger UI</a><a href="/openapi.yaml">OpenAPI</a></nav>
+<p><code>GET /api/v1/incidents</code> возвращает происшествия от новых к старым. Для выборки доступны параметры status, district и dangerLevel.</p>
+<form><label for="status">Статус</label><select id="status">
+<option value="">Все</option><option>NEW</option><option>IN_PROGRESS</option><option>HERO_ON_SITE</option><option>RESOLVED</option><option>REJECTED</option>
+</select><button>Выполнить GET</button><output aria-live="polite"></output></form>
+<section></section>
+</main>
+<script>
+const statusField=document.querySelector('select'), result=document.querySelector('output');
+const list=document.querySelector('section'), submit=document.querySelector('button');
+async function load(){
+  const url='/api/v1/incidents'+(statusField.value?'?status='+encodeURIComponent(statusField.value):'');
+  result.textContent='Загрузка…';
+  submit.disabled=true;
+  list.replaceChildren();
+  try{
+    const response=await fetch(url);
+    if(!response.ok) throw Error('HTTP '+response.status);
+    const rows=(await response.json()).data;
+    result.textContent='HTTP 200 · Записей '+rows.length;
+    for(const row of rows){
+      const item=document.createElement('article'), details=document.createElement('span');
+      item.textContent=row.title;
+      details.textContent=[row.district,row.dangerLevel,row.status].join(' · ');
+      item.append(details);
+      list.append(item);
+    }
+  }catch(error){result.textContent='Повторите запрос. '+error.message}
+  finally{submit.disabled=false}
+}
+document.querySelector('form').onsubmit=event=>{event.preventDefault();load()};
+load();
+</script></body></html>

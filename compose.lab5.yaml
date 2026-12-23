@@ -1,0 +1,16 @@
+services:
+  api:
+    environment:
+      SMTP_HOST: mail
+    depends_on:
+      mail:
+        condition: service_started
+  mail:
+    image: axllent/mailpit:v1.22.3
+    ports: ["127.0.0.1:8057:8025"]
+  viewer:
+    build: .
+    command: ["gunicorn", "--bind=0.0.0.0:8000", "--threads=3", "viewer:app"]
+    ports: ["127.0.0.1:8058:8000"]
+    depends_on:
+      - api

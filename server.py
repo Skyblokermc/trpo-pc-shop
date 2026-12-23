@@ -15,6 +15,7 @@ import psycopg
 from psycopg.rows import dict_row
 from flask import Flask, g, request, jsonify, send_file
 from werkzeug.exceptions import HTTPException
+from notify import notify_dispatch
 from time_words import InputError, time_to_words
 
 ROOT = Path(__file__).parent
@@ -235,6 +236,7 @@ def create_app(config=None):
         MAX_CONTENT_LENGTH=65536,
         RATE_LIMIT=int(os.getenv("RATE_LIMIT", "60")),
         RATE_WINDOW=60,
+        SMTP_HOST=os.getenv("SMTP_HOST"),
     )
     if config:
         app.config.update(config)
@@ -249,6 +251,12 @@ def create_app(config=None):
         if db:
             if response.status_code < 400:
                 db.commit()
+                notice = getattr(g, "notice", None)
+                if notice and app.config["SMTP_HOST"]:
+                    try:
+                        notify_dispatch(app.config["SMTP_HOST"], notice)
+                    except (OSError, ValueError):
+                        app.logger.exception("Ошибка SMTP для заявки %s", notice["id"])
             else:
                 db.rollback()
         return response
@@ -514,13 +522,9 @@ def create_app(config=None):
 
     @route("/incidents", "POST", ALL)
     def report():
-        return ok(
-            project(
-                add("incidents", dict(incident_data(True), created_by=g.user["id"])),
-                summary,
-            ),
-            201,
-        )
+        row = add("incidents", dict(incident_data(True), created_by=g.user["id"]))
+        g.notice = project(row, summary)
+        return ok(g.notice, 201)
 
     @route("/incidents/<incidentId>", "PATCH", ALL)
     def edit_incident(incidentId):

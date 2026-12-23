@@ -16,7 +16,7 @@ services:
       retries: 20
   api:
     build: .
-    ports: ["127.0.0.1:8055:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8055}:8000"]
     environment:
       DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db/gotham
       RATE_LIMIT: ${RATE_LIMIT:-60}

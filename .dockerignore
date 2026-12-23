@@ -2,3 +2,6 @@
 .env
 __pycache__
 *.log
+
+.demo5-id
+.lab5-hosts
